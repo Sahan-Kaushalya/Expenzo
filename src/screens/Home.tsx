@@ -1,49 +1,152 @@
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ALERT_TYPE, AlertNotificationRoot, Dialog } from 'react-native-alert-notification';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Modal from 'react-native-modal';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Picker } from '@react-native-picker/picker';
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { RouteProp, useFocusEffect, useNavigation } from '@react-navigation/native';
+import { RootParamList } from '../../App';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const PUBLIC_URL = "https://b9b9c1c86a21.ngrok-free.app";
+
+const PUBLIC_URL = "https://86b81d2e283a.ngrok-free.app";
+
+type HomeNavigationProps = NativeStackNavigationProp<RootParamList, "Home">;
+
 
 export default function HomeScreen() {
 
-  const [isBudgetModalVisible, setBudgetModalVisible] = useState(false);
-  const [isExpenseModalVisible, setExpenseModalVisible] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [getSelectedIncomeType, setSelectedIncomeType] = useState("0");
-  const [getSelectedExpensesType, setSelectedExpensesType] = useState("0");
-  const [getIncomeAmount, setIncomeAmount] = useState("");
-  const [getExpensesAmount, setExpensesAmount] = useState("");
-  const [getincomeNote, setIncomeNote] = useState("");
-  const [getExpensesNote, setExpensesNote] = useState("");
-  const [getdate, setDate] = useState(new Date());
-  const [showDatePicker, setShowDatePicker] = useState(false);
+  const navigator = useNavigation<HomeNavigationProps>();
+
+  const [getUserEmail, setUserEmail] = React.useState("");
+
+  const [isBudgetModalVisible, setBudgetModalVisible] = React.useState(false);
+  const [isExpenseModalVisible, setExpenseModalVisible] = React.useState(false);
+
+  const [isTransLoading, setIsTransLoading] = useState(false);
+
+  const [isLoading, setIsLoading] = React.useState(false);
+
+  const [incomeCount, setIncomeCount] = useState(0);
+
+  const [getBugdget, setBudget] = React.useState(0);
+  const [getExpenses, setExpenses] = React.useState(0);
+  const [getRemaining, setRemaining] = React.useState(0);
+
+  const [getSelectedIncomeType, setSelectedIncomeType] = React.useState("0");
+  const [getSelectedExpensesType, setSelectedExpensesType] = React.useState("0");
+  const [getIncomeAmount, setIncomeAmount] = React.useState("");
+  const [getExpensesAmount, setExpensesAmount] = React.useState("");
+  const [getincomeNote, setIncomeNote] = React.useState("");
+  const [getExpensesNote, setExpensesNote] = React.useState("");
+  const [getdate, setDate] = React.useState(new Date());
+  const [showDatePicker, setShowDatePicker] = React.useState(false);
   const [getIncomeType, setIncomeType] = React.useState<{ id: number; name: string }[]>([]);
   const [getEexpensesType, setExpensesType] = React.useState<{ id: number; name: string }[]>([]);
 
+  const [transactions, setTransactions] = useState<
+    { id: string; type: string; amount: number; category: string; date: string; note: string }[]
+  >([]);
+
   useEffect(() => {
-    const loadCategoryata = async () => {
-      const response = await fetch(PUBLIC_URL + "/Expenzo/LoadCategoryData");
 
-      if (response.ok) {
+    const loadCategorydata = async () => {
+      const jsonValue = await AsyncStorage.getItem('userData');
+      if (jsonValue != null) {
+        const user = JSON.parse(jsonValue);
+        setUserEmail(user.email);
+        console.log("Retrieved Data:", user);
 
-        const json = await response.json();
-        setIncomeType(json.incomeList);
-        setExpensesType(json.expensesList);
-        console.log(json.incomeList);
-        console.log(json.expensesList);
-      } else {
-        console.error("City Data loading Failed");
+        const response = await fetch(PUBLIC_URL + "/Expenzo/LoadCategoryData");
+        if (response.ok) {
+
+          const json = await response.json();
+          setIncomeType(json.incomeList);
+          setExpensesType(json.expensesList);
+
+
+        } else {
+          console.error("Category Data loading Failed");
+        }
+
       }
     };
 
-    loadCategoryata();
+    loadCategorydata();
   }, []);
+
+  const loadTransactions = async () => {
+    try {
+      setIsTransLoading(true);
+      const response = await fetch(
+        `${PUBLIC_URL}/Expenzo/LoadHomeScreenData?email=${encodeURIComponent(getUserEmail)}`
+      );
+
+      if (response.ok) {
+        const json = await response.json();
+        if (json.status) {
+
+          const mappedTransactions = json.homeDataList.map((t: any) => ({
+            id: t.id.toString(),
+            type: t.type,
+            amount: parseFloat(t.amount),
+            category: t.category,
+            date: t.date,
+            note: t.note,
+          }));
+
+          setTransactions(mappedTransactions);
+          console.log(transactions);
+          setBudget(Number(json.cardData.budget));
+          setExpenses(Number(json.cardData.expenses));
+          setRemaining(Number(json.cardData.remaining));
+
+        } else {
+          setTransactions([]);
+          setBudget(0);
+          setExpenses(0);
+          setRemaining(0);
+          Dialog.show({
+            type: ALERT_TYPE.WARNING,
+            title: "Warning",
+            textBody: json.message || "No transactions found!",
+            autoClose: 1500,
+          });
+        }
+      } else {
+        console.error("Failed to fetch transactions");
+        Dialog.show({
+          type: ALERT_TYPE.DANGER,
+          title: "Error",
+          textBody: "Server not responding",
+          autoClose: 1500,
+        });
+      }
+    } catch (err) {
+      console.error("Error while fetching transactions", err);
+      Dialog.show({
+        type: ALERT_TYPE.DANGER,
+        title: "Network Error",
+        textBody: "Something went wrong while fetching transactions",
+        autoClose: 1500,
+      });
+    } finally {
+      setIsTransLoading(false);
+    }
+  };
+
+  useFocusEffect(
+  useCallback(() => {
+    if (getUserEmail) {
+      loadTransactions();
+    }
+  }, [getUserEmail, incomeCount])
+);
+
 
   const toggleBudgetModal = () => {
     setBudgetModalVisible(!isBudgetModalVisible);
@@ -63,16 +166,7 @@ export default function HomeScreen() {
 
 
 
-  const [transactions, setTransactions] = useState([
-    { id: '1', type: 'Income', amount: 5000, category: 'Salary', date: '2025-08-29' },
-    { id: '2', type: 'Expense', amount: 1200, category: 'Food', date: '2025-08-28' },
-    { id: '3', type: 'Expense', amount: 3000, category: 'Bills', date: '2025-08-28' },
-    { id: '4', type: 'Income', amount: 2000, category: 'Freelance', date: '2025-08-27' },
-    { id: '5', type: 'Expense', amount: 1200, category: 'Food', date: '2025-08-28' },
-    { id: '6', type: 'Expense', amount: 3000, category: 'Bills', date: '2025-08-28' },
-    { id: '7', type: 'Income', amount: 2000, category: 'Freelance', date: '2025-08-27' },
-    { id: '8', type: 'Income', amount: 2000, category: 'Freelance', date: '2025-08-27' },
-  ]);
+
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }}
@@ -86,6 +180,10 @@ export default function HomeScreen() {
             <View>
               <Text style={styles.titleBar}>EXPENZO</Text>
             </View>
+            <Pressable style={{ marginLeft: 'auto', backgroundColor: '#0f85daff', padding: 1.5, borderRadius: 60 }}
+              onPress={() => navigator.navigate('Profile')}>
+              <Image style={styles.profileIcon} source={{ uri: 'https://avatar.iran.liara.run/public/1' }} />
+            </Pressable>
           </View>
 
           <View style={styles.wrapper}>
@@ -95,7 +193,7 @@ export default function HomeScreen() {
             >
               <Image style={styles.icon} source={require("../../assets/icons/merchant.png")} />
               <View>
-                <Text style={styles.amount}>Rs. 1000.00</Text>
+                <Text style={styles.amount}>Rs. {getBugdget}.00</Text>
                 <Text style={styles.title}>Monthly Budget</Text>
               </View>
             </LinearGradient>
@@ -106,7 +204,7 @@ export default function HomeScreen() {
             >
               <Image style={styles.icon} source={require("../../assets/icons/expenes.png")} />
               <View>
-                <Text style={styles.amount}>Rs. -1000.00</Text>
+                <Text style={styles.amount}>Rs. -{getExpenses}.00</Text>
                 <Text style={styles.title}>Monthly Expenses</Text>
               </View>
             </LinearGradient>
@@ -117,8 +215,8 @@ export default function HomeScreen() {
             >
               <Image style={styles.icon} source={require("../../assets/icons/money.png")} />
               <View>
-                <Text style={styles.amount}>Rs. 1000.00</Text>
-                <Text style={styles.title}>Reimaging Budget</Text>
+                <Text style={styles.amount}>Rs. {getRemaining}.00</Text>
+                <Text style={styles.title}>Remaining Budget</Text>
               </View>
             </LinearGradient>
           </View>
@@ -136,6 +234,17 @@ export default function HomeScreen() {
             </Pressable>
 
           </View>
+
+          <Modal isVisible={isTransLoading} animationIn="fadeIn" animationOut="fadeOut">
+            <View style={styles.transLoadingModal}>
+              <Image
+                source={require("../../assets/icon.png")} // app icon
+                style={{ width: 70, height: 70, marginBottom: 15 }}
+              />
+              <ActivityIndicator size="large" color="#fff" />
+              <Text style={styles.transLoadingText}>Loading Transactions...</Text>
+            </View>
+          </Modal>
 
           {/* Modal */}
 
@@ -202,21 +311,23 @@ export default function HomeScreen() {
 
               <View style={styles.buttonModelContainer}>
                 <Pressable
+
                   style={styles.addButton}
                   onPress={async () => {
-                    setIsLoading(true); // start loading
+                    setIsLoading(true);
                     try {
                       const incomeData = {
-                        type: 'income',
+
+                        email: getUserEmail,
                         category: getSelectedIncomeType,
                         amount: getIncomeAmount,
                         note: getincomeNote,
-                        date: getdate,
+                        date: getdate.toISOString().slice(0, 10),
                       };
 
                       const incomeDataJSON = JSON.stringify(incomeData);
                       console.log(incomeDataJSON);
-                      const response = await fetch(PUBLIC_URL + "/Expenzo/Signin", {
+                      const response = await fetch(PUBLIC_URL + "/Expenzo/saveData", {
                         method: "POST",
                         body: incomeDataJSON,
                         headers: {
@@ -230,18 +341,25 @@ export default function HomeScreen() {
                           Dialog.show({
                             type: ALERT_TYPE.SUCCESS,
                             title: "Success",
-                            textBody: "Congrats! Logged in successfully",
+                            textBody: "New Income Added successfully",
                             autoClose: 500,
                           });
 
+                          toggleBudgetModal();
+                          setIncomeCount(prev => {
+                            const updated = prev + 1;
+                            return updated;
+                          });
+
+
                         } else {
-                         Dialog.show({
-                          type: ALERT_TYPE.WARNING,
-                          title: "Warning",
-                          textBody: json.message,
-                          autoClose: 1000,
-                          
-                        });
+                          Dialog.show({
+                            type: ALERT_TYPE.WARNING,
+                            title: "Warning",
+                            textBody: json.message,
+                            autoClose: 1000,
+
+                          });
                         }
                       } else {
                         Dialog.show({
@@ -249,11 +367,17 @@ export default function HomeScreen() {
                           title: "Request Failed",
                           textBody: "Server not responding",
                           autoClose: 1000,
-                          
+
                         });
                       }
                     } catch (err) {
-                      console.error("Error: ", err);
+                      Dialog.show({
+                        type: ALERT_TYPE.DANGER,
+                        title: "Network Error",
+                        textBody: "Somthing Went to Worng...",
+                        autoClose: 1000,
+
+                      });
                     } finally {
                       setIsLoading(false);
                     }
@@ -336,13 +460,95 @@ export default function HomeScreen() {
               </View>
 
               <View style={styles.buttonModelContainer}>
-                <Pressable style={styles.addButton}>
-                  <Text style={{ color: "#fff", fontSize: 20 }}>Add Expenses</Text>
+                <Pressable
+
+                  style={styles.addButton}
+                  onPress={async () => {
+                    setIsLoading(true);
+                    try {
+                      const incomeData = {
+                        email: getUserEmail,
+                        category: getSelectedExpensesType,
+                        amount: getExpensesAmount,
+                        note: getExpensesNote,
+                        date: getdate.toISOString().slice(0, 10),
+                      };
+
+                      const incomeDataJSON = JSON.stringify(incomeData);
+                      console.log(incomeDataJSON);
+                      const response = await fetch(PUBLIC_URL + "/Expenzo/saveData", {
+                        method: "POST",
+                        body: incomeDataJSON,
+                        headers: {
+                          "Content-Type": "application/json",
+                        },
+                      });
+
+                      if (response.ok) {
+                        const json = await response.json();
+                        if (json.status) {
+                          Dialog.show({
+                            type: ALERT_TYPE.SUCCESS,
+                            title: "Success",
+                            textBody: "New Expenses Added successfully",
+                            autoClose: 1500,
+                          });
+
+                          toggleExpenseModal();
+                          setIncomeCount(prev => {
+                            const updated = prev + 1;
+                            return updated;
+                          });
+
+
+                        } else {
+                          Dialog.show({
+                            type: ALERT_TYPE.WARNING,
+                            title: "Warning",
+                            textBody: json.message,
+                            autoClose: 1000,
+
+                          });
+                        }
+                      } else {
+                        Dialog.show({
+                          type: ALERT_TYPE.DANGER,
+                          title: "Request Failed",
+                          textBody: "Server not responding",
+                          autoClose: 1000,
+
+                        });
+                      }
+                    } catch (err) {
+                      Dialog.show({
+                        type: ALERT_TYPE.DANGER,
+                        title: "Network Error",
+                        textBody: "Somthing Went to Worng...",
+                        autoClose: 1000,
+
+                      });
+                    } finally {
+                      setIsLoading(false);
+                    }
+                  }}
+                >
+                  {isLoading ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <Text style={{ color: "#fff", fontSize: 20 }}>Add Expenses</Text>
+                  )}
                 </Pressable>
                 <Pressable style={styles.closeButton} onPress={toggleExpenseModal}>
                   <Text style={{ color: "#fff", fontSize: 20 }}>Close</Text>
                 </Pressable>
               </View>
+            </View>
+          </Modal>
+
+          <Modal isVisible={isLoading} animationIn="fadeIn" animationOut="fadeOut">
+            <View style={styles.loadingModal}>
+              <ActivityIndicator size="large" color="#fff" />
+              <Text style={styles.loadingText}>Creating your Account...</Text>
             </View>
           </Modal>
 
@@ -354,38 +560,57 @@ export default function HomeScreen() {
           </View>
 
           <ScrollView style={styles.listArea}>
-            {transactions.map((item) => (
-              <View key={item.id} style={styles.listItem}>
-
-                {/* Icon */}
-                <Image
-                  source={
-                    item.type === 'Income'
-                      ? require('../../assets/icons/uptrend.png')
-                      : require('../../assets/icons/downtrend.png')
-                  }
-                  style={styles.listIcon}
-                />
-
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.listText}>{item.category}</Text>
-                  <Text style={styles.subText}>
-                    {item.type === 'Income' ? 'Income' : 'Expense'} | {item.date}
-                  </Text>
-                </View>
-
-                {/* Amount */}
-                <Text
-                  style={[
-                    styles.listAmount,
-                    { color: item.type === 'Income' ? 'green' : 'red' },
-                  ]}
-                >
-                  {item.type === 'Income' ? '+' : '-'} Rs. {item.amount}
+            {transactions.length === 0 ? (
+              <View style={{ padding: 20, alignItems: "center" }}>
+                <Text style={{ fontSize: 18, color: "#bba481ff" }}>
+                  No Transactions This Month
                 </Text>
               </View>
-            ))}
+            ) : (
+              transactions.map((item) => (
+                <View key={item.id} style={styles.listItem}>
+                  <Image
+                    source={
+                      item.type === "Income"
+                        ? require("../../assets/icons/uptrend.png")
+                        : require("../../assets/icons/downtrend.png")
+                    }
+                    style={styles.listIcon}
+                  />
+
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={styles.listText}>{item.category}</Text>
+                    <Text style={styles.subText1}>{item.note}</Text>
+                    <Text style={styles.subText}>
+                      {item.type === "Income" ? "Income" : "Expense"} | {item.date}
+                    </Text>
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.listAmount,
+                      { color: item.type === "Income" ? "green" : "red" },
+                    ]}
+                  >
+                    {item.type === "Income" ? "+" : "-"} Rs. {item.amount}.00
+                  </Text>
+                </View>
+              ))
+            )}
+            <View style={styles.showView}>
+              <Pressable style={styles.showBtn}>
+                <Text
+                  style={styles.showBtnText}
+                  onPress={() => {
+                    navigator.navigate("Transaction");
+                  }}
+                >
+                  Show More
+                </Text>
+              </Pressable>
+            </View>
           </ScrollView>
+
 
         </SafeAreaView>
       </AlertNotificationRoot>
@@ -394,6 +619,21 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  loadingModal: {
+    backgroundColor: "rgba(0,0,0,0.8)",
+    padding: 30,
+    borderRadius: 20,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  loadingText: {
+    color: "#fff",
+    marginTop: 15,
+    fontSize: 18,
+    fontWeight: "600"
+  },
+
   container: {
     flex: 1,
     backgroundColor: '#fff',
@@ -500,6 +740,14 @@ const styles = StyleSheet.create({
     resizeMode: "contain",
   },
 
+  profileIcon: {
+    width: 30,
+    height: 30,
+    resizeMode: "contain",
+    marginLeft: 'auto',
+  },
+
+
   buttonText: {
     color: "#ffff",
     fontSize: 18,
@@ -595,8 +843,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#ccc",
     borderRadius: 10,
-    padding: 10,
-    maxHeight: 500,
+    padding: 6,
+    maxHeight: 350,
 
   },
 
@@ -615,7 +863,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 12,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: "#eee",
   },
@@ -630,15 +878,51 @@ const styles = StyleSheet.create({
     color: "#333",
   },
   subText: {
-    fontSize: 14,
+    fontSize: 10,
     color: "#666",
+  },
+  subText1: {
+    fontSize: 14,
+    color: "#797979ff",
+    fontWeight: "bold",
   },
   listAmount: {
     fontSize: 18,
     fontWeight: "bold",
   },
-
-
-
+  transLoadingModal: {
+    backgroundColor: "rgba(248, 248, 248, 0.85)",
+    padding: 30,
+    borderRadius: 20,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  transLoadingText: {
+    color: "#000000ff",
+    marginTop: 15,
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  showView: {
+    marginVertical: 15,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  showBtn: {
+    backgroundColor: "#4CAF50",
+    paddingVertical: 10,
+    paddingHorizontal: 25,
+    borderRadius: 25,
+    elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  showBtnText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
 
 });

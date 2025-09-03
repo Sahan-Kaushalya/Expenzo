@@ -12,8 +12,7 @@ import Modal from 'react-native-modal';
 
 type LoginUpNavigationProps = NativeStackNavigationProp<RootParamList, "Login">;
 
-const PUBLIC_URL = "https://e39298c09317.ngrok-free.app";
-
+const PUBLIC_URL = "https://86b81d2e283a.ngrok-free.app";
 
 
 export default function LoginScreen() {
@@ -90,8 +89,8 @@ export default function LoginScreen() {
                                 <Pressable style={styles.loginButton}
                                     onPress={async () => {
                                         try {
-                                             setLoading(true);
-                                             
+                                            setLoading(true);
+
                                             const loginDetails = {
                                                 email: getEmail,
                                                 password: getPassword,
@@ -99,7 +98,7 @@ export default function LoginScreen() {
 
                                             const loginJSON = JSON.stringify(loginDetails);
 
-                                            const response = await fetch(PUBLIC_URL + "/Expenzo/Signin", {
+                                            const response = await fetch(PUBLIC_URL + "/Expenzo/SignIn", {
                                                 method: "POST",
                                                 body: loginJSON,
                                                 headers: {
@@ -116,10 +115,34 @@ export default function LoginScreen() {
                                                         textBody: "Congrats! Logged in successfully",
                                                         autoClose: 500,
                                                     });
+
+                                                    try {
+                                                        setEmail("");
+                                                        setPassword("");
+
+                                                        const jsonValue = await AsyncStorage.getItem('userData');
+                                                        if (jsonValue != null) {
+                                                            await AsyncStorage.mergeItem('userData', JSON.stringify(json.loggedUser));
+                                                            console.log("marge one");
+                                                        } else {
+                                                            await AsyncStorage.setItem('userData', JSON.stringify(json.loggedUser));
+                                                            console.log("new one");
+                                                        }
+                                                        setTimeout(async () => {
+                                                            const userValue=await AsyncStorage.getItem('userData');
+                                                            if(userValue!=null){
+                                                            navigator.navigate("Home");
+                                                            }
+                                                           
+                                                        }, 1000);
+
+                                                    } catch (error) {
+                                                        console.error("Error reading data", error);
+                                                    }
                                                 } else {
                                                     Dialog.show({
                                                         type: ALERT_TYPE.WARNING,
-                                                        title: "Warning",
+                                                        title: json.title || "Warning",
                                                         textBody: json.message || "Login failed",
                                                         autoClose: 1000,
                                                     });
@@ -139,8 +162,8 @@ export default function LoginScreen() {
                                                 textBody: "Somthing Went to Worng.. Login Failed ....",
                                                 autoClose: 500,
                                             });
-                                        }finally{
-                                             setLoading(false);
+                                        } finally {
+                                            setLoading(false);
                                         }
                                     }}
                                 >
@@ -303,7 +326,7 @@ const styles = StyleSheet.create({
         fontSize: 20,
     },
 
-     loadingModal: {
+    loadingModal: {
         backgroundColor: "rgba(0,0,0,0.8)",
         padding: 30,
         borderRadius: 20,
@@ -311,10 +334,10 @@ const styles = StyleSheet.create({
         alignItems: "center",
     },
 
-    loadingText: { 
-        color: "#fff", 
-        marginTop: 15, 
-        fontSize: 18, 
-        fontWeight: "600" 
+    loadingText: {
+        color: "#fff",
+        marginTop: 15,
+        fontSize: 18,
+        fontWeight: "600"
     },
 });

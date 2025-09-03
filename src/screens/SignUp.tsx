@@ -13,8 +13,8 @@ import { RootParamList } from '../../App';
 
 
 type SignUpNavigationProps = NativeStackNavigationProp<RootParamList, "SignUp">;
-const PUBLIC_URL = "https://e39298c09317.ngrok-free.app";
 
+const PUBLIC_URL = "https://86b81d2e283a.ngrok-free.app";
 
 export default function SignUpScreen() {
 
@@ -135,14 +135,14 @@ export default function SignUpScreen() {
                                                     setCPassword("");
 
                                                     setTimeout(() => {
-                                                        navigator.replace("Login");
+                                                        navigator.navigate("Login");
                                                     }, 1200);
 
 
                                                 } else {
                                                     Dialog.show({
                                                         type: ALERT_TYPE.DANGER,
-                                                        title: "Sign Up Failed",
+                                                        title: json.title || "Sign Up Failed",
                                                         textBody: json.message || "Something went wrong. Please try again.",
                                                         autoClose: 1500,
                                                     });
