@@ -4,7 +4,7 @@ Expenzo is a mobile personal-finance app for recording income and expenses and k
 
 ## About the project
 
-The project was completed in **two days** as a short, hands-on assignment to apply and demonstrate the React Native theory and practical concepts covered in the subject. The completed app was also used for a short viva, where we explained the project and the concepts used to build it.
+The project was completed in **02 days** as a short, hands-on assignment to apply and demonstrate the React Native theory and practical concepts covered in the subject. The completed app was also used for a short viva, where we explained the project and the concepts used to build it.
 
 ## What you can do
 
