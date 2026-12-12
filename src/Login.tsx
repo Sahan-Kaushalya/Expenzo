@@ -12,7 +12,7 @@ import Modal from 'react-native-modal';
 
 type LoginUpNavigationProps = NativeStackNavigationProp<RootParamList, "Login">;
 
-const PUBLIC_URL = "https://86b81d2e283a.ngrok-free.app";
+const PUBLIC_URL = "https://25f2fb5d7d16.ngrok-free.app";
 
 
 export default function LoginScreen() {
