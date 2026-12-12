@@ -13,7 +13,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 
-const PUBLIC_URL = "https://86b81d2e283a.ngrok-free.app";
+const PUBLIC_URL = "https://25f2fb5d7d16.ngrok-free.app";
 
 type HomeNavigationProps = NativeStackNavigationProp<RootParamList, "Home">;
 
