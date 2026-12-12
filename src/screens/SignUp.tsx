@@ -14,7 +14,7 @@ import { RootParamList } from '../../App';
 
 type SignUpNavigationProps = NativeStackNavigationProp<RootParamList, "SignUp">;
 
-const PUBLIC_URL = "https://86b81d2e283a.ngrok-free.app";
+const PUBLIC_URL = "https://25f2fb5d7d16.ngrok-free.app";
 
 export default function SignUpScreen() {
 

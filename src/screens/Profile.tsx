@@ -16,7 +16,7 @@ import { Color } from 'react-native-alert-notification/lib/typescript/service';
 
 type ProfileNavigationProps = NativeStackNavigationProp<RootParamList, "Profile">;
 
-const PUBLIC_URL = "https://86b81d2e283a.ngrok-free.app";
+const PUBLIC_URL = "https://25f2fb5d7d16.ngrok-free.app";
 
 export default function ProfileScreen() {
 
@@ -228,7 +228,7 @@ export default function ProfileScreen() {
                                 </Modal>
 
                                 <Pressable style={styles.newButton}>
-                                    <Text style={styles.newButtonText} onPress={() => { navigator.navigate("Login") }}>LogOut</Text>
+                                    <Text style={styles.newButtonText} onPress={() => { navigator.navigate("Splash") }}>LogOut</Text>
                                 </Pressable>
 
                             </View>
