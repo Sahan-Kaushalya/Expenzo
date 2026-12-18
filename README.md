@@ -74,5 +74,5 @@ Account, profile, category, and transaction features depend on the Expenzo backe
 ```
 
 ## Learning outcomes
-
-This project brought together practical subject concepts including reusable components, typed props, React state and effects, form input, stack navigation, local device storage, native date/category controls, asynchronous API requests, and user feedback for loading and errors. It was a focused two-day learning project rather than a production-ready finance service.
+> [!NOTE]
+> This project brought together practical subject concepts including reusable components, typed props, React state and effects, form input, stack navigation, local device storage, native date/category controls, asynchronous API requests, and user feedback for loading and errors. It was a focused two-day learning project rather than a production-ready finance service.
